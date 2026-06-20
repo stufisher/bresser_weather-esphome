@@ -113,6 +113,18 @@ namespace esphome
                             CRITICAL_EXIT(self->data_mux_);
                         }
                     }
+
+                    if (s.s_type == SENSOR_TYPE_LIGHTNING) {
+                        LightningData l;
+
+                        l.strike_count = s.lgt.strike_count;
+                        l.strike_distance_km = s.lgt.strike_count;
+
+                        CRITICAL_ENTER(self->data_mux_);
+                        self->latest_lightning_data_ = l;
+                        self->lightning_data_ready_ = true;
+                        CRITICAL_EXIT(self->data_mux_);
+                    }
                 }
 
                 vTaskDelay(pdMS_TO_TICKS(10));
@@ -122,6 +134,22 @@ namespace esphome
         // Runs on core 0 (main ESPHome loop): publishes buffered data to HA.
         void BresserWeatherComponent::loop()
         {
+            if (this->lightning_data_ready_) {
+                LightningData l;
+                CRITICAL_ENTER(this->data_mux_);
+                l = this->latest_lightning_data_;
+                this->lightning_data_ready_ = false;
+                CRITICAL_EXIT(this->data_mux_);
+
+                if (this->strike_count_sensor_ != nullptr)
+                    this->strike_count_sensor_->publish_state(l.strike_count);
+                if (this->strike_distance_sensor_ != nullptr)
+                    this->strike_distance_sensor_->publish_state(l.strike_distance_km);
+
+                ESP_LOGD(TAG, "Lightning Data published: Strike Count=%d, Strike Distance=%.1fkm",
+                     l.strike_count, l.strike_distance_km);
+            }
+
             if (!this->data_ready_)
                 return;
 

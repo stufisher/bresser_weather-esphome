@@ -38,6 +38,12 @@ namespace esphome
             bool valid;
         };
 
+        struct LightningData
+        {
+            uint32_t strike_count;
+            float strike_distance_km;
+        };
+
         class BresserWeatherComponent : public Component
         {
         public:
@@ -50,6 +56,8 @@ namespace esphome
             void set_wind_gust_sensor(sensor::Sensor *sensor) { wind_gust_sensor_ = sensor; }
             void set_wind_speed_sensor(sensor::Sensor *sensor) { wind_speed_sensor_ = sensor; }
             void set_wind_direction_sensor(sensor::Sensor *sensor) { wind_direction_sensor_ = sensor; }
+            void set_strike_count_sensor(sensor::Sensor *sensor) { strike_count_sensor_ = sensor; }
+            void set_strike_distance_sensor(sensor::Sensor *sensor) { strike_distance_sensor_ = sensor; }
             void set_rain_sensor(sensor::Sensor *sensor) { rain_sensor_ = sensor; }
             void set_uv_sensor(sensor::Sensor *sensor) { uv_sensor_ = sensor; }
             void set_light_sensor(sensor::Sensor *sensor) { light_sensor_ = sensor; }
@@ -72,7 +80,9 @@ namespace esphome
             TaskHandle_t radio_task_handle_{nullptr};
             portMUX_TYPE data_mux_ = portMUX_INITIALIZER_UNLOCKED;
             WeatherData latest_data_{};
+            LightningData latest_lightning_data_{};
             volatile bool data_ready_{false};
+            volatile bool lightning_data_ready_{false};
 
             uint32_t filter_sensor_id_{0};
             bool filter_enabled_{false};
@@ -85,6 +95,8 @@ namespace esphome
             sensor::Sensor *wind_gust_sensor_{nullptr};
             sensor::Sensor *wind_speed_sensor_{nullptr};
             sensor::Sensor *wind_direction_sensor_{nullptr};
+            sensor::Sensor *strike_count_sensor_{nullptr};
+            sensor::Sensor *strike_distance_sensor_{nullptr};
             sensor::Sensor *rain_sensor_{nullptr};
             sensor::Sensor *uv_sensor_{nullptr};
             sensor::Sensor *light_sensor_{nullptr};

@@ -15,12 +15,15 @@ from esphome.const import (
     STATE_CLASS_TOTAL_INCREASING,
     UNIT_CELSIUS,
     UNIT_PERCENT,
+    UNIT_KILOMETER,
 )
 from esphome.core import CORE
 
 DEPENDENCIES = []
 AUTO_LOAD = ["sensor", "binary_sensor", "text_sensor"]
 
+CONF_STRIKE_COUNT = "strike_count"
+CONF_STRIKE_DISTANCE = "strike_distance"
 CONF_WIND_GUST = "wind_gust"
 CONF_WIND_SPEED = "wind_speed"
 CONF_WIND_DIRECTION = "wind_direction"
@@ -108,6 +111,15 @@ CONFIG_SCHEMA = cv.Schema(
             accuracy_decimals=0,
             state_class=STATE_CLASS_MEASUREMENT,
         ),
+        cv.Optional(CONF_STRIKE_COUNT): sensor.sensor_schema(
+            accuracy_decimals=0,
+            state_class=STATE_CLASS_MEASUREMENT,
+        ),
+        cv.Optional(CONF_STRIKE_DISTANCE): sensor.sensor_schema(
+            unit_of_measurement=UNIT_KILOMETER,
+            accuracy_decimals=1,
+            state_class=STATE_CLASS_MEASUREMENT,
+        ),
         cv.Optional(CONF_RAIN): sensor.sensor_schema(
             unit_of_measurement=UNIT_MILLIMETER,
             accuracy_decimals=1,
@@ -136,8 +148,8 @@ CONFIG_SCHEMA = cv.Schema(
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
-async def to_code(config):
 
+async def to_code(config):
     script_path = os.path.join(os.path.dirname(__file__), "pre_build.py")
     cg.add_platformio_option("extra_scripts", [f"pre:{script_path}"])
 
@@ -145,7 +157,7 @@ async def to_code(config):
         from esphome.components.esp8266.const import require_waveform
 
         require_waveform()
-    
+
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 
@@ -168,6 +180,14 @@ async def to_code(config):
     if CONF_WIND_DIRECTION in config:
         sens = await sensor.new_sensor(config[CONF_WIND_DIRECTION])
         cg.add(var.set_wind_direction_sensor(sens))
+
+    if CONF_STRIKE_COUNT in config:
+        sens = await sensor.new_sensor(config[CONF_STRIKE_COUNT])
+        cg.add(var.set_strike_count_sensor(sens))
+
+    if CONF_STRIKE_DISTANCE in config:
+        sens = await sensor.new_sensor(config[CONF_STRIKE_DISTANCE])
+        cg.add(var.set_strike_distance_sensor(sens))
 
     if CONF_RAIN in config:
         sens = await sensor.new_sensor(config[CONF_RAIN])

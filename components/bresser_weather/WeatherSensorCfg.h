@@ -50,11 +50,11 @@
 
 // List of sensor IDs to be excluded - can be empty
 //#define SENSOR_IDS_EXC { 0x792882A2 }
-#define SENSOR_IDS_EXC { 0x792882A2 }
+#define SENSOR_IDS_EXC { }
 
 // List of sensor IDs to be included - if empty, handle all available sensors
-#define SENSOR_IDS_INC { }
-//#define SENSOR_IDS_INC { 0x83750871 }
+// #define SENSOR_IDS_INC { }
+#define SENSOR_IDS_INC { 0x0000374A }
 
 // Maximum number of sensor IDs in include/exclude list
 #define MAX_SENSOR_IDS 12
