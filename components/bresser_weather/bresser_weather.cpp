@@ -116,7 +116,7 @@ namespace esphome
                             LightningData l;
 
                             l.strike_count = s.lgt.strike_count;
-                            l.strike_distance_km = s.lgt.strike_count;
+                            l.strike_distance_km = s.lgt.distance_km;
 
                             CRITICAL_ENTER(self->data_mux_);
                             self->latest_lightning_data_ = l;
