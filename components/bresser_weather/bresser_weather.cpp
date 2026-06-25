@@ -66,64 +66,63 @@ namespace esphome
             while (true) {
                 self->ws_.clearSlots();
                 int decode_status = self->ws_.getMessage();
-
-                if (decode_status == DECODE_OK &&
-                    self->ws_.sensor.size() > 0 &&
-                    self->ws_.sensor[0].valid)
+                if (decode_status == DECODE_OK)
                 {
-                    const auto &s = self->ws_.sensor[0];
+                    for (auto &s: self->ws_.sensor) {
+                        if (!s.valid) continue;
+                    
+                        // Only accept weather sensor types
+                        if (s.s_type == SENSOR_TYPE_WEATHER0 ||
+                            s.s_type == SENSOR_TYPE_WEATHER1 ||
+                            s.s_type == SENSOR_TYPE_WEATHER3 ||
+                            s.s_type == SENSOR_TYPE_WEATHER8)
+                        {
+                            // Check sensor ID filter
+                            if (self->filter_enabled_ && s.sensor_id != self->filter_sensor_id_) {
+                                ESP_LOGD(TAG, "Ignoring sensor ID %08X (filter: %08X)",
+                                        (unsigned int)s.sensor_id,
+                                        (unsigned int)self->filter_sensor_id_);
+                            } else {
+                                // Copy decoded data into shared buffer under spinlock
+                                WeatherData d;
+                                d.temp_c = s.w.temp_c;
+                                d.humidity = s.w.humidity;
+                                d.wind_gust = s.w.wind_gust_meter_sec;
+                                d.wind_speed = s.w.wind_avg_meter_sec;
+                                d.wind_direction = s.w.wind_direction_deg;
+                                d.rain_mm = s.w.rain_mm;
+                                d.uv = s.w.uv;
+                                d.light_klx = s.w.light_klx;
+                                d.rssi = s.rssi;
+                                d.battery_ok = s.battery_ok;
+                                d.sensor_id = s.sensor_id;
+                                d.s_type = s.s_type;
+                                d.temp_ok = s.w.temp_ok;
+                                d.humidity_ok = s.w.humidity_ok;
+                                d.wind_ok = s.w.wind_ok;
+                                d.rain_ok = s.w.rain_ok;
+                                d.uv_ok = s.w.uv_ok;
+                                d.light_ok = s.w.light_ok;
+                                d.valid = true;
 
-                    // Only accept weather sensor types
-                    if (s.s_type == SENSOR_TYPE_WEATHER0 ||
-                        s.s_type == SENSOR_TYPE_WEATHER1 ||
-                        s.s_type == SENSOR_TYPE_WEATHER3 ||
-                        s.s_type == SENSOR_TYPE_WEATHER8)
-                    {
-                        // Check sensor ID filter
-                        if (self->filter_enabled_ && s.sensor_id != self->filter_sensor_id_) {
-                            ESP_LOGD(TAG, "Ignoring sensor ID %08X (filter: %08X)",
-                                     (unsigned int)s.sensor_id,
-                                     (unsigned int)self->filter_sensor_id_);
-                        } else {
-                            // Copy decoded data into shared buffer under spinlock
-                            WeatherData d;
-                            d.temp_c = s.w.temp_c;
-                            d.humidity = s.w.humidity;
-                            d.wind_gust = s.w.wind_gust_meter_sec;
-                            d.wind_speed = s.w.wind_avg_meter_sec;
-                            d.wind_direction = s.w.wind_direction_deg;
-                            d.rain_mm = s.w.rain_mm;
-                            d.uv = s.w.uv;
-                            d.light_klx = s.w.light_klx;
-                            d.rssi = s.rssi;
-                            d.battery_ok = s.battery_ok;
-                            d.sensor_id = s.sensor_id;
-                            d.s_type = s.s_type;
-                            d.temp_ok = s.w.temp_ok;
-                            d.humidity_ok = s.w.humidity_ok;
-                            d.wind_ok = s.w.wind_ok;
-                            d.rain_ok = s.w.rain_ok;
-                            d.uv_ok = s.w.uv_ok;
-                            d.light_ok = s.w.light_ok;
-                            d.valid = true;
+                                CRITICAL_ENTER(self->data_mux_);
+                                self->latest_data_ = d;
+                                self->data_ready_ = true;
+                                CRITICAL_EXIT(self->data_mux_);
+                            }
+                        }
+
+                        if (s.s_type == SENSOR_TYPE_LIGHTNING) {
+                            LightningData l;
+
+                            l.strike_count = s.lgt.strike_count;
+                            l.strike_distance_km = s.lgt.strike_count;
 
                             CRITICAL_ENTER(self->data_mux_);
-                            self->latest_data_ = d;
-                            self->data_ready_ = true;
+                            self->latest_lightning_data_ = l;
+                            self->lightning_data_ready_ = true;
                             CRITICAL_EXIT(self->data_mux_);
                         }
-                    }
-
-                    if (s.s_type == SENSOR_TYPE_LIGHTNING) {
-                        LightningData l;
-
-                        l.strike_count = s.lgt.strike_count;
-                        l.strike_distance_km = s.lgt.strike_count;
-
-                        CRITICAL_ENTER(self->data_mux_);
-                        self->latest_lightning_data_ = l;
-                        self->lightning_data_ready_ = true;
-                        CRITICAL_EXIT(self->data_mux_);
                     }
                 }
 
